@@ -3,135 +3,621 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>학사일정 시수 산출 시스템</title>
-<!-- 좀 더 대중적인 서버 주소입니다 -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>    <style>
-        * { box-sizing: border-box; }
-        body { font-family: 'Malgun Gothic', sans-serif; background-color: #f0f2f5; color: #333; margin: 0; padding: 30px 10px; }
-        .container { max-width: 900px; margin: auto; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.05); }
-        h1 { text-align: center; color: #1a237e; margin-bottom: 10px; font-size: 28px; letter-spacing: -1px; }
-        
-        /* 만든 이 표시 UI */
-        .credit { text-align: right; color: #7f8c8d; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
+    <title>교수 학습 계획서 작성 도우미 - 손쉽게 시수 산출하기</title>
+    <!-- SheetJS Style 엑셀 라이브러리 (셀 폰트/스타일 지원) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f0f4ff 0%, #e8edff 30%, #f3e8ff 70%, #faeefd 100%);
+            --primary-color: #2555c7;
+            --primary-light: #4c7bf3;
+            --primary-dark: #1b3d93;
+            --accent-orange: #ff6b35;
+            --accent-orange-hover: #e8551e;
+            --accent-light-orange: #fff4f0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --shadow-subtle: 0 10px 30px rgba(37, 85, 199, 0.06);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.04);
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+        }
 
-        .section-title { font-size: 18px; color: #303f9f; border-bottom: 2px solid #e8eaf6; padding-bottom: 10px; margin-top: 30px; margin-bottom: 20px; font-weight: bold; }
-        
-        /* 학기 및 연도 설정 UI */
-        .term-selector { margin-bottom: 20px; font-size: 16px; font-weight: bold; background: #e8eaf6; padding: 15px 20px; border-radius: 8px; border: 1px solid #c5cae9; }
-        .term-selector label { margin-right: 20px; cursor: pointer; }
-        .year-input { font-size: 18px; padding: 5px; width: 80px; text-align: center; font-weight: bold; border: 2px solid #3f51b5; border-radius: 6px; color: #d84315; }
-        
-        /* 설정부 UI */
-        .hours-grid { display: flex; gap: 15px; justify-content: space-between; flex-wrap: wrap; }
-        .day-box { flex: 1; min-width: 120px; background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 15px; text-align: center; font-weight: bold; }
-        .day-box input[type="number"] { width: 100%; margin-top: 10px; padding: 8px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Noto Sans KR', 'Inter', sans-serif; 
+            background: var(--bg-gradient); 
+            color: var(--text-main); 
+            min-height: 100vh;
+            padding: 30px 20px; 
+        }
 
-        /* 파일 드래그 앤 드롭 UI */
-        .drop-zone { border: 2px dashed #9fa8da; background-color: #f5f6fa; border-radius: 10px; padding: 40px 20px; text-align: center; cursor: pointer; transition: all 0.3s ease; }
-        .drop-zone.hover { border-color: #3f51b5; background-color: #e8eaf6; }
-        .drop-zone p { margin: 0; font-size: 16px; color: #5c6bc0; }
-        .file-status { margin-top: 15px; font-weight: bold; color: #d32f2f; }
-        .file-status.loaded { color: #2e7d32; }
+        .header-container {
+            max-width: 1400px;
+            margin: 0 auto 25px auto;
+            text-align: center;
+            position: relative;
+        }
+        .header-badge {
+            display: inline-block;
+            background: rgba(37, 85, 199, 0.1);
+            color: var(--primary-color);
+            font-size: 13px;
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            letter-spacing: -0.3px;
+        }
+        h1 { 
+            color: var(--primary-dark); 
+            font-size: 30px; 
+            font-weight: 700;
+            letter-spacing: -0.8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* 좌우 Split Layout */
+        .main-layout {
+            max-width: 1400px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-subtle);
+            border: 1px solid rgba(210, 225, 250, 0.8);
+            margin-bottom: 24px;
+        }
+
+        /* 상단 타이틀 및 버튼 그룹 고정 위치 레이아웃 */
+        .section-title { 
+            font-size: 18px; 
+            color: var(--primary-dark); 
+            border-bottom: 2px solid #eef2ff; 
+            padding-bottom: 12px; 
+            margin-bottom: 18px; 
+            font-weight: 700; 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .section-title .badge-num {
+            background: var(--primary-color);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            margin-right: 8px;
+        }
+
+        .btn-group-header {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            flex-shrink: 0; 
+        }
+
+        /* 컨트롤 입력 UI */
+        .term-selector { 
+            background: #f8fafc; 
+            padding: 16px 20px; 
+            border-radius: var(--radius-md); 
+            border: 1px solid var(--border-color); 
+            margin-bottom: 20px;
+        }
+        .term-selector label { cursor: pointer; font-weight: 600; font-size: 15px; }
+        .year-input { 
+            font-size: 17px; 
+            padding: 6px 10px; 
+            width: 90px; 
+            text-align: center; 
+            font-weight: 700; 
+            border: 2px solid var(--primary-light); 
+            border-radius: var(--radius-sm); 
+            color: var(--primary-dark); 
+            outline: none;
+        }
+
+        .hours-grid { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+        .day-box { 
+            flex: 1; 
+            min-width: 75px; 
+            background: #f8fafc; 
+            border: 1px solid var(--border-color); 
+            border-radius: var(--radius-md); 
+            padding: 12px 8px; 
+            text-align: center; 
+            font-weight: 600; 
+            font-size: 14px;
+            color: var(--text-main);
+        }
+        .day-box input[type="number"] { 
+            width: 100%; 
+            margin-top: 8px; 
+            padding: 8px; 
+            text-align: center; 
+            border: 1px solid #cbd5e1; 
+            border-radius: var(--radius-sm); 
+            font-size: 16px; 
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        /* 파일 드래그앤드롭 */
+        .drop-zone { 
+            border: 2px dashed #93c5fd; 
+            background-color: #f0f7ff; 
+            border-radius: var(--radius-md); 
+            padding: 32px 20px; 
+            text-align: center; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+        }
+        .drop-zone:hover, .drop-zone.hover { 
+            border-color: var(--primary-color); 
+            background-color: #e0edff; 
+        }
+        .drop-zone p { margin: 0; font-size: 15px; color: var(--primary-dark); font-weight: 600; }
+        .file-status { margin-top: 12px; font-weight: 700; color: #dc2626; font-size: 14px; }
+        .file-status.loaded { color: #16a34a; }
 
         /* 버튼 UI */
-        .btn { display: inline-block; width: 100%; padding: 15px; font-size: 16px; font-weight: bold; text-align: center; border: none; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: background 0.3s; }
-        .btn-apply { background-color: #3f51b5; color: white; }
-        .btn-apply:hover { background-color: #303f9f; }
-        .btn-apply:disabled { background-color: #b0bec5; cursor: not-allowed; }
-        .btn-export { background-color: #00897b; color: white; margin-top: 30px; }
-        .btn-export:hover { background-color: #00695c; }
-        .btn-add-period { background-color: #ff9800; color: white; padding: 8px 15px; font-size: 14px; margin-top: 10px; width: auto; border-radius: 6px; cursor: pointer; border: none; }
-        .btn-add-period:hover { background-color: #f57c00; }
-
-        /* 결과부 UI */
-        #result-section { display: none; margin-top: 40px; animation: fadeIn 0.5s ease; }
-        .total-display { background: #e8f5e9; border: 1px solid #a5d6a7; color: #2e7d32; padding: 20px; text-align: center; border-radius: 8px; font-size: 24px; font-weight: bold; margin-bottom: 15px; }
+        .btn { 
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%; 
+            padding: 14px 20px; 
+            font-size: 16px; 
+            font-weight: 700; 
+            text-align: center; 
+            border: none; 
+            border-radius: var(--radius-md); 
+            cursor: pointer; 
+            transition: all 0.2s; 
+        }
+        .btn-apply { background-color: var(--primary-color); color: white; box-shadow: 0 4px 12px rgba(37, 85, 199, 0.25); }
+        .btn-apply:hover { background-color: var(--primary-dark); transform: translateY(-1px); }
+        .btn-apply:disabled { background-color: #cbd5e1; box-shadow: none; cursor: not-allowed; transform: none; }
         
+        .btn-export { 
+            background: linear-gradient(135deg, var(--accent-orange) 0%, #f97316 100%); 
+            color: white; 
+            box-shadow: 0 4px 14px rgba(255, 107, 53, 0.3);
+            margin-top: 20px; 
+        }
+        .btn-export:hover { background: linear-gradient(135deg, var(--accent-orange-hover) 0%, #ea580c 100%); transform: translateY(-1px); }
+
+        .btn-add-unit { 
+            background-color: var(--primary-color); 
+            color: white; 
+            padding: 8px 12px; 
+            font-size: 13px; 
+            border-radius: var(--radius-sm); 
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-add-unit:hover { background-color: var(--primary-dark); }
+
+        .btn-bulk-create {
+            background-color: #4f46e5;
+            color: white;
+            padding: 8px 12px;
+            font-size: 13px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-bulk-create:hover { background-color: #4338ca; }
+
+        .btn-auto-assign {
+            background-color: #059669;
+            color: white;
+            padding: 8px 12px;
+            font-size: 13px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-auto-assign:hover { background-color: #047857; }
+
+        .btn-remove-sm {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-remove-sm:hover { background: #fca5a5; color: #991b1b; }
+
+        /* 결과부 및 잔여 시수 카드 */
+        #result-section-left, #result-section-right { display: none; }
+        
+        /* 우측 상단 잔여 시수 대시보드 카드 */
+        .hours-summary-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 10px;
+            text-align: center;
+        }
+        .stat-card.accent {
+            background: var(--accent-light-orange);
+            border-color: #ffedd5;
+        }
+        .stat-card .label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+        .stat-card .value { font-size: 20px; font-weight: 800; color: var(--primary-dark); }
+        .stat-card.accent .value { color: var(--accent-orange); }
+        .stat-card.accent .value.warning { color: #dc2626; }
+
         /* 기간별 시수 UI */
-        .period-calc-box { background: #fff8e1; border: 1px solid #ffe082; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
-        .period-calc-box h3 { margin: 0 0 10px 0; font-size: 16px; color: #f57f17; }
-        .period-row { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; font-weight: bold; white-space: nowrap; }
-        .period-row .row-num { display: inline-block; width: 20px; color: #d84315; }
-        .period-row input[type="number"] { width: 45px; padding: 4px; text-align: center; border: 1px solid #ccc; border-radius: 4px; }
-        .period-row input[type="date"] { border: 1px solid #ccc; border-radius: 4px; padding: 2px; cursor: pointer; color: #555; width: 25px; }
+        .period-calc-box { 
+            background: #fff8f6; 
+            border: 1px solid #ffedd5; 
+            padding: 16px; 
+            border-radius: var(--radius-md); 
+            margin-bottom: 20px; 
+        }
+        .period-calc-box h3 { margin-bottom: 12px; font-size: 15px; color: var(--accent-orange); }
+        .period-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+        .period-row input[type="number"] { width: 45px; padding: 4px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; }
+        .period-row input[type="date"] { border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px; cursor: pointer; width: 26px; }
         .period-row input[type="date"]::-webkit-datetime-edit { display: none; }
-        .period-row input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; width: 100%; cursor: pointer; }
-        .period-result { color: #d84315; font-size: 16px; margin-left: 5px; min-width: 60px; }
-        .btn-remove { background: #ef5350; color: white; border: none; border-radius: 4px; cursor: pointer; padding: 5px 8px; font-weight: bold; margin-left: auto; font-size: 12px; }
+        .period-result { color: var(--accent-orange); font-size: 15px; font-weight: 700; margin-left: 4px; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        th, td { border: 1px solid #e0e0e0; padding: 12px; text-align: center; vertical-align: middle; }
-        th { background-color: #fafafa; color: #424242; font-weight: bold; }
-        .event-name { text-align: left; }
-        .applied-hours-input { width: 80px; padding: 8px; text-align: center; border: 2px solid #3f51b5; border-radius: 4px; font-weight: bold; background-color: #fff; font-size: 16px; cursor: pointer; }
-        
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px 8px; text-align: center; vertical-align: middle; }
+        th { background-color: #f8fafc; color: var(--text-main); font-weight: 700; }
+        .event-name { text-align: left; font-weight: 500; }
+        .applied-hours-input { width: 65px; padding: 6px; text-align: center; border: 2px solid var(--primary-light); border-radius: 4px; font-weight: 700; font-size: 15px; }
+
+        /* 단원 트리 매니저 UI (드래그 앤 드롭 지원) */
+        .unit-tree-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .unit-flat-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.2s ease;
+            user-select: none;
+        }
+        .unit-flat-row:hover { border-color: var(--primary-light); }
+
+        /* n회고사 항목 전용 배경 색상 (짙은 회색과 연한 회색의 중간색) */
+        .unit-flat-row.exam-row {
+            background-color: #cbd5e1;
+            border-color: #94a3b8;
+        }
+        .unit-flat-row.exam-row .unit-title-input {
+            background-color: #ffffff;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .unit-flat-row.dragging {
+            opacity: 0.4;
+            border: 2px dashed var(--primary-color);
+            background: #e0edff;
+        }
+
+        .unit-flat-row.drag-over {
+            border-top: 3px solid var(--primary-color);
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: #94a3b8;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 2px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+        .drag-handle:hover { color: var(--primary-color); }
+        .drag-handle:active { cursor: grabbing; }
+
+        .unit-title-input {
+            flex: 1;
+            padding: 9px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: var(--radius-sm);
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--text-main);
+            outline: none;
+        }
+        .unit-title-input:focus { border-color: var(--primary-light); }
+
+        .unit-hours-box {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--primary-dark);
+            white-space: nowrap;
+        }
+
+        .unit-hours-input {
+            width: 75px;
+            padding: 6px;
+            text-align: center;
+            border: 2px solid var(--primary-light);
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--primary-dark);
+            box-sizing: border-box;
+        }
+
+        .unit-cumulative-badge {
+            display: inline-block;
+            min-width: 65px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .unit-timeline-badge-container {
+            min-width: 190px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .unit-timeline-badge {
+            background: var(--accent-light-orange);
+            color: var(--accent-orange);
+            font-size: 13px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 14px;
+            white-space: nowrap;
+            border: 1px solid #ffedd5;
+            width: 100%;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 일괄 생성 모달 레이어 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(3px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-card {
+            background: white;
+            padding: 28px;
+            border-radius: var(--radius-lg);
+            max-width: 440px;
+            width: 90%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .modal-card h3 { margin-bottom: 16px; color: var(--primary-dark); font-size: 18px; }
+        .modal-field { margin-bottom: 16px; }
+        .modal-field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+        .modal-field input { width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>🗓️ 평가계획 시수 산출 시스템</h1>
-    <div class="credit">만든 이: 상지대관령고등학교 송용규</div>
+<div class="header-container">
+    <div class="header-badge">✨ 스마트 학사일정 & 진도 계획 통합 솔루션</div>
+    <h1>📚 교수 학습 계획서 작성 도우미</h1>
+    <p style="font-size: 16px; color: var(--primary-dark); font-weight: 700; margin-top: 8px;">- 손쉽게 시수 산출하기 💡 -</p>
+</div>
 
-    <div class="section-title">1. 기준 연도 및 학기 설정</div>
-    <div class="term-selector">
-        <div style="margin-bottom: 15px; border-bottom: 1px dashed #c5cae9; padding-bottom: 10px;">
-            <label style="color: #303f9f;">🎯 기준 연도: <input type="number" id="baseYear" class="year-input" value="2026"> 년</label>
-            <span style="font-size: 13px; color: #666; font-weight: normal; margin-left: 10px;">(입력된 연도를 기준으로 모든 요일과 달력이 자동 계산됩니다)</span>
+<div class="main-layout">
+    <!-- 왼쪽 화면: 기본 설정, 파일 업로드, 예외시수 조정 -->
+    <div class="left-panel">
+        <div class="card">
+            <div class="section-title">
+                <span><span class="badge-num">1</span>기준 연도 및 학기 설정</span>
+            </div>
+            <div class="term-selector">
+                <div style="margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px;">
+                    <label style="color: var(--primary-dark);">🎯 기준 연도: 
+                        <input type="number" id="baseYear" class="year-input" value="2026"> 년
+                    </label>
+                    <span style="font-size: 12px; color: var(--text-muted); font-weight: normal; margin-left: 8px;">(기본값: 현재 날짜 기준)</span>
+                </div>
+                <div style="display: flex; gap: 20px;">
+                    <label><input type="radio" name="termOption" value="0"> 1학기 (1번째 시트)</label>
+                    <label><input type="radio" name="termOption" value="1"> 2학기 (2번째 시트)</label>
+                </div>
+            </div>
+
+            <div class="section-title">
+                <span><span class="badge-num">2</span>주간 수업 시수 설정</span>
+            </div>
+            <div class="hours-grid">
+                <div class="day-box">월요일<br><input type="number" id="day-1" value="0" min="0" max="8"></div>
+                <div class="day-box">화요일<br><input type="number" id="day-2" value="0" min="0" max="8"></div>
+                <div class="day-box">수요일<br><input type="number" id="day-3" value="0" min="0" max="8"></div>
+                <div class="day-box">목요일<br><input type="number" id="day-4" value="0" min="0" max="8"></div>
+                <div class="day-box">금요일<br><input type="number" id="day-5" value="0" min="0" max="8"></div>
+            </div>
         </div>
-        <div>
-            <label><input type="radio" name="termOption" value="0" checked> 1학기 (첫 번째 시트)</label>
-            <label><input type="radio" name="termOption" value="1"> 2학기 (두 번째 시트)</label>
+
+        <div class="card">
+            <div class="section-title">
+                <span><span class="badge-num">3</span>학사일정 또는 결과 데이터 입력</span>
+            </div>
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <p>📂 이곳에 학사일정 또는 결과 엑셀 파일을 드래그하거나 클릭하여 선택하세요</p>
+                <div class="file-status" id="fileStatus">선택된 파일 없음</div>
+            </div>
+            <input type="file" id="fileInput" accept=".xlsx, .xls" style="display: none;">
+            
+            <button class="btn btn-apply" id="btnApply" disabled onclick="executeCalculation()">▶ 적용하기</button>
+        </div>
+
+        <!-- 결과부 (좌측: 예외시수 조정 및 특정기간 확인) -->
+        <div class="card" id="result-section-left">
+            <div class="section-title">
+                <span><span class="badge-num">4</span>예외 행사 시수 조정 & 특정 기간</span>
+            </div>
+
+            <div class="period-calc-box">
+                <h3>🔍 특정 기간별 시수 확인</h3>
+                <div id="periodContainer"></div>
+                <button class="btn-add-sub" onclick="addPeriodRow()">+ 특정 기간 추가</button>
+            </div>
+
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 8px;">
+                ※ 수업 요일 중 행사가 겹쳐 시수가 0 처리된 날짜입니다. 수업 진행 시 <strong>[적용 시수]</strong>를 수정하세요.
+            </p>
+            <table>
+                <thead>
+                    <tr>
+                        <th width="20%">날짜</th>
+                        <th width="12%">요일</th>
+                        <th width="48%">행사명</th>
+                        <th width="20%">적용시수</th>
+                    </tr>
+                </thead>
+                <tbody id="eventTableBody"></tbody>
+            </table>
         </div>
     </div>
-    
-    <div class="section-title">2. 주간 수업 시수 설정</div>
-    <div class="hours-grid">
-        <div class="day-box">월요일<br><input type="number" id="day-1" value="0" min="0" max="8"></div>
-        <div class="day-box">화요일<br><input type="number" id="day-2" value="0" min="0" max="8"></div>
-        <div class="day-box">수요일<br><input type="number" id="day-3" value="0" min="0" max="8"></div>
-        <div class="day-box">목요일<br><input type="number" id="day-4" value="0" min="0" max="8"></div>
-        <div class="day-box">금요일<br><input type="number" id="day-5" value="0" min="0" max="8"></div>
-    </div>
 
-    <div class="section-title">3. 학사일정 데이터 입력</div>
-    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-        <p>📂 이곳에 학사일정 엑셀 파일을 드래그하여 놓거나 클릭하여 선택하세요.</p>
-        <div class="file-status" id="fileStatus">선택된 파일 없음</div>
-    </div>
-    <input type="file" id="fileInput" accept=".xlsx, .xls" style="display: none;">
-    
-    <button class="btn btn-apply" id="btnApply" disabled onclick="executeCalculation()">▶ 산출 적용하기</button>
+    <!-- 오른쪽 화면: 단원 진도 배정 & 기간 자동 산출 매니저 -->
+    <div class="right-panel">
+        <div class="card" id="result-section-right">
+            <div class="section-title">
+                <span><span class="badge-num">5</span>단원 진도 배정 & 기간 자동 산출</span>
+                <div class="btn-group-header">
+                    <button class="btn btn-bulk-create" onclick="openBulkModal()">⚡ 단원 일괄 생성</button>
+                    <button class="btn btn-auto-assign" onclick="autoDistributeHours()">🎲 시수 자동 균등 배정</button>
+                    <button class="btn btn-add-unit" onclick="addUnit()">+ 단원 추가</button>
+                </div>
+            </div>
 
-    <div id="result-section">
-        <div class="section-title">4. 산출 결과 및 시수 조정</div>
-        
-        <div class="total-display" id="totalHoursDisplay">최종 산출 총 시수: 계산 중...</div>
-        
-        <div class="period-calc-box">
-            <h3>🔍 특정 기간별 시수 확인</h3>
-            <div id="periodContainer"></div>
-            <button class="btn btn-add-period" onclick="addPeriodRow()">+ 기간 추가</button>
+            <!-- 시수 통계 현황 카운터 카트 -->
+            <div class="hours-summary-dashboard">
+                <div class="stat-card">
+                    <div class="label">총 산출 시수</div>
+                    <div class="value" id="dashTotalHours">0시간</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">배정된 시수</div>
+                    <div class="value" id="dashAssignedHours">0시간</div>
+                </div>
+                <div class="stat-card accent">
+                    <div class="label">남은 잔여 시수</div>
+                    <div class="value" id="dashRemainHours">0시간</div>
+                </div>
+            </div>
+
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">
+                💡 단원을 등록하고 시수를 입력하면, 학기 수업일 기준 <strong>[진행 기간]</strong>이 자동 산출됩니다. (좌측 <strong>⠿ 핸들</strong>을 끌어다놓아 순서 조율 가능)
+            </p>
+
+            <!-- 단원 평탄화(Flat) 컨테이너 -->
+            <div class="unit-tree-container" id="unitTreeContainer">
+                <!-- 자바스크립트로 동적 생성됨 -->
+            </div>
+
+            <button class="btn btn-export" onclick="exportToExcel()">📥 최종 결과 엑셀 내보내기 (진도 배정표 포함)</button>
         </div>
-        
-        <p style="color: #616161; font-size: 14px; margin-bottom: 5px;">
-            ※ 아래 목록은 산출 기간 내 <strong>수업 요일에 행사가 겹쳐 시수가 0으로 처리된 날짜</strong>입니다.<br>
-            ※ 해당일에 수업이 진행되었다면 <strong>[적용 시수]</strong>를 수정하세요.
+    </div>
+</div>
+
+<!-- 단원 일괄 생성 모달 -->
+<div class="modal-overlay" id="bulkModal">
+    <div class="modal-card">
+        <h3>⚡ 단원 목록 일괄 생성</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            원하는 대단원 및 중단원 개수를 입력하면 <strong>1-(1), 1-(2)...</strong> 형태로 일괄 생성됩니다.
         </p>
-        <table>
-            <thead>
-                <tr>
-                    <th width="15%">날짜</th>
-                    <th width="10%">요일</th>
-                    <th width="55%">행사명</th>
-                    <th width="20%">적용 시수</th>
-                </tr>
-            </thead>
-            <tbody id="eventTableBody"></tbody>
-        </table>
-
-        <button class="btn btn-export" onclick="exportToExcel()">📥 최종 결과 엑셀로 다운로드 (요약 포함)</button>
+        <div class="modal-field">
+            <label style="margin-bottom: 8px;">고사 항목 추가 (시수 1시간 기본 기입)</label>
+            <div style="display: flex; gap: 16px; align-items: center; margin-top: 6px;">
+                <label style="font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 14px;">
+                    <input type="checkbox" id="chkExam1" checked style="width: 18px; height: 18px; cursor: pointer;"> 1회고사
+                </label>
+                <label style="font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 14px;">
+                    <input type="checkbox" id="chkExam2" checked style="width: 18px; height: 18px; cursor: pointer;"> 2회고사
+                </label>
+            </div>
+        </div>
+        <div class="modal-field">
+            <label>대단원 개수</label>
+            <input type="number" id="bulkMajorCount" min="1" max="20" value="6">
+        </div>
+        <div class="modal-field">
+            <label>대단원당 중단원 개수 (0개 입력 시 1, 2, 3... 생성)</label>
+            <input type="number" id="bulkSubCount" min="0" max="10" value="3">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-remove-sm" style="background:#e2e8f0; color:#334155; border:none;" onclick="closeBulkModal()">취소</button>
+            <button class="btn-bulk-create" onclick="confirmBulkCreate()">생성하기</button>
+        </div>
     </div>
 </div>
 
@@ -142,10 +628,12 @@
     let baseTotalHoursWithoutEvents = 0;
     let periodStartDate = null;
     let periodEndDate = null;
-    let activeYear = 2026; 
-
-    // 가장 최근에 선택한 날짜를 기억할 전역 변수
+    let activeYear = new Date().getFullYear(); 
     let lastSelectedDateStr = ""; 
+    let draggedIndex = null; 
+
+    // 단원 데이터 상태 배열
+    let unitData = [];
 
     const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -154,6 +642,25 @@
     const fileStatus = document.getElementById('fileStatus');
     const btnApply = document.getElementById('btnApply');
     const periodContainer = document.getElementById('periodContainer');
+
+    // 페이지 로드 시 현재 날짜 기준으로 기준 연도 및 학기 기본값 동적 설정
+    window.addEventListener('DOMContentLoaded', () => {
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        const currentMonth = today.getMonth() + 1; // 1 ~ 12
+
+        document.getElementById('baseYear').value = currentYear;
+        activeYear = currentYear;
+
+        const termRadios = document.querySelectorAll('input[name="termOption"]');
+        if (currentMonth >= 1 && currentMonth <= 6) {
+            termRadios[0].checked = true; // 1~6월인 경우 1학기 기본값
+        } else {
+            termRadios[1].checked = true; // 7~12월인 경우 2학기 기본값
+        }
+
+        renderUnitTree();
+    });
 
     // 드래그 앤 드롭 파일 처리
     dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('hover'); });
@@ -168,34 +675,218 @@
 
     function handleFileSelection(file) {
         uploadedFile = file;
-        fileStatus.textContent = `✅ 준비 완료: ${file.name} (적용 버튼을 눌러주세요)`;
+        fileStatus.textContent = `✅ 준비 완료: ${file.name}`;
         fileStatus.classList.add('loaded');
         btnApply.disabled = false; 
-        document.getElementById('result-section').style.display = 'none'; 
+        document.getElementById('result-section-left').style.display = 'none'; 
+        document.getElementById('result-section-right').style.display = 'none'; 
     }
 
-    // 산출 실행 (엑셀 파싱)
+    // 산출 및 파싱 실행
     function executeCalculation() {
         if (!uploadedFile) return;
-        activeYear = parseInt(document.getElementById('baseYear').value);
-        if (!activeYear || activeYear < 2000) { alert("유효한 기준 연도를 입력해 주세요."); return; }
 
-        const termIndex = parseInt(document.querySelector('input[name="termOption"]:checked').value);
         const reader = new FileReader();
         reader.onload = function(e) {
             const data = new Uint8Array(e.target.result);
             const workbook = XLSX.read(data, {type: 'array'});
+            
+            // 모든 시트 검사하여 최종 결과 엑셀 파일 감지
+            let isExportedFile = false;
+            let targetSheet = null;
+
+            for (let name of workbook.SheetNames) {
+                const sheet = workbook.Sheets[name];
+                const jsonData = XLSX.utils.sheet_to_json(sheet, {header: 1});
+                for (let r = 0; r < Math.min(jsonData.length, 15); r++) {
+                    const rowStr = JSON.stringify(jsonData[r] || "");
+                    if (rowStr.includes("__SYSTEM_EXPORT__") || rowStr.includes("[단원 진도 배정") || rowStr.includes("[예외 처리 상세 내역")) {
+                        isExportedFile = true;
+                        targetSheet = sheet;
+                        break;
+                    }
+                }
+                if (isExportedFile) break;
+            }
+
+            if (isExportedFile && targetSheet) {
+                const jsonData = XLSX.utils.sheet_to_json(targetSheet, {header: 1});
+                parseExportedExcelData(jsonData);
+                return;
+            }
+
+            // 일반 학사일정 파일 파싱
+            activeYear = parseInt(document.getElementById('baseYear').value);
+            if (!activeYear || activeYear < 2000) { alert("유효한 기준 연도를 입력해 주세요."); return; }
+
+            const termIndex = parseInt(document.querySelector('input[name="termOption"]:checked').value);
             if (termIndex >= workbook.SheetNames.length) {
                 alert(`오류: 선택하신 ${termIndex + 1}학기 시트가 엑셀 파일에 존재하지 않습니다.`); return;
             }
-            const targetSheet = workbook.Sheets[workbook.SheetNames[termIndex]];
+            targetSheet = workbook.Sheets[workbook.SheetNames[termIndex]];
             const jsonData = XLSX.utils.sheet_to_json(targetSheet, {header: 1});
             parseExcelData(jsonData);
         };
         reader.readAsArrayBuffer(uploadedFile);
     }
 
-    // 엑셀 데이터 분석 및 날짜 추출
+    // 내보낸 결과 엑셀 파일의 데이터 복원 처리
+    function parseExportedExcelData(jsonData) {
+        let section = "META"; // META, CUSTOM_PERIODS, UNITS, EVENTS
+        
+        let loadedYear = activeYear;
+        let loadedTerm = 0;
+        let loadedWeekly = null;
+        let loadedStartDate = null;
+        let loadedEndDate = null;
+        
+        let customPeriods = [];
+        let newUnitData = [];
+        let newEventList = [];
+
+        eventsDB = {};
+        periodContainer.innerHTML = "";
+
+        jsonData.forEach(row => {
+            if (!row || row.length === 0) return;
+            const c0 = String(row[0] || "").trim();
+
+            if (c0.includes("[특정 기간별 시수 확인 내역]")) { section = "CUSTOM_PERIODS"; return; }
+            if (c0.includes("[단원 진도 배정 & 기간 산출 내역]")) { section = "UNITS"; return; }
+            if (c0.includes("[예외 처리 상세 내역 (행사 일정)]")) { section = "EVENTS"; return; }
+
+            if (section === "META") {
+                if (c0 === "기준 연도" && row[1]) {
+                    const y = parseInt(String(row[1]).replace(/[^0-9]/g, ''), 10);
+                    if (y) loadedYear = y;
+                } else if (c0 === "선택 학기" && row[1]) {
+                    loadedTerm = String(row[1]).includes("2학기") ? 1 : 0;
+                } else if (c0 === "분석 시작일" && row[1]) {
+                    loadedStartDate = new Date(row[1]);
+                } else if (c0 === "분석 종료일" && row[1]) {
+                    loadedEndDate = new Date(row[1]);
+                } else if (c0 === "주간 수업 시수" && row[1]) {
+                    const strVal = String(row[1]);
+                    const nums = strVal.match(/\d+/g);
+                    if (nums && nums.length >= 5) {
+                        loadedWeekly = nums.slice(0, 5).map(v => parseInt(v, 10) || 0);
+                    }
+                }
+            } else if (section === "CUSTOM_PERIODS") {
+                if (c0 === "설정 기간") return; 
+                if (c0 && row[1] !== undefined) {
+                    const m = c0.match(/(\d+)월\s*(\d+)일\s*~\s*(\d+)월\s*(\d+)일/);
+                    if (m) {
+                        customPeriods.push({ sm: m[1], sd: m[2], em: m[3], ed: m[4] });
+                    }
+                }
+            } else if (section === "UNITS") {
+                if (c0 === "단원명") return; 
+                if (c0) {
+                    const unitTitle = c0;
+                    // 열 위치가 변경되었으므로 row[2]를 기본으로 하고, 구버전 엑셀 대응을 위해 row[1]도 확인
+                    let hoursStr = String(row[2] !== undefined ? row[2] : "");
+                    if (!hoursStr.includes("/") && String(row[1] || "").includes("/")) {
+                        hoursStr = String(row[1]);
+                    }
+                    let hoursVal = 0;
+                    if (hoursStr.includes("/")) {
+                        hoursVal = parseInt(hoursStr.split("/")[0], 10) || 0;
+                    } else {
+                        hoursVal = parseInt(hoursStr.replace(/[^0-9]/g, ''), 10) || 0;
+                    }
+                    const isExam = unitTitle.includes("1회고사") || unitTitle.includes("2회고사") || unitTitle.includes("고사");
+                    newUnitData.push({
+                        id: 'unit-loaded-' + Date.now() + '-' + Math.random(),
+                        title: unitTitle,
+                        hours: hoursVal,
+                        isExam: isExam
+                    });
+                }
+            } else if (section === "EVENTS") {
+                if (c0 === "날짜") return; 
+                const dateStr = String(row[0] || "").trim();
+                const dayStr = String(row[1] || "").trim();
+                const eventNameStr = String(row[2] || "").trim();
+                const appliedStr = String(row[3] || "0");
+                const appliedHour = parseInt(appliedStr.replace(/[^0-9]/g, ''), 10) || 0;
+
+                if (dateStr && eventNameStr) {
+                    newEventList.push({
+                        date: dateStr,
+                        day: dayStr,
+                        eventName: eventNameStr,
+                        appliedHour: appliedHour
+                    });
+                    eventsDB[dateStr] = eventNameStr;
+                }
+            }
+        });
+
+        // 1. 기준 연도 및 학기 적용
+        activeYear = loadedYear;
+        document.getElementById('baseYear').value = loadedYear;
+        const termRadios = document.querySelectorAll('input[name="termOption"]');
+        if (termRadios[loadedTerm]) termRadios[loadedTerm].checked = true;
+
+        // 2. 주간 시수 적용
+        if (loadedWeekly) {
+            document.getElementById('day-1').value = loadedWeekly[0];
+            document.getElementById('day-2').value = loadedWeekly[1];
+            document.getElementById('day-3').value = loadedWeekly[2];
+            document.getElementById('day-4').value = loadedWeekly[3];
+            document.getElementById('day-5').value = loadedWeekly[4];
+        }
+
+        // 3. 시작일/종료일 적용
+        if (loadedStartDate && !isNaN(loadedStartDate.getTime())) periodStartDate = loadedStartDate;
+        if (loadedEndDate && !isNaN(loadedEndDate.getTime())) periodEndDate = loadedEndDate;
+
+        // 4. 예외행사 데이터 적용
+        eventListForTable = newEventList;
+        
+        baseTotalHoursWithoutEvents = 0;
+        if (periodStartDate && periodEndDate) {
+            const weeklyHours = getWeeklyHours();
+            let cur = new Date(periodStartDate);
+            while (cur <= periodEndDate) {
+                const dow = cur.getDay();
+                const dateStr = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, '0') + "-" + String(cur.getDate()).padStart(2, '0');
+                const baseHourForDay = weeklyHours[dow];
+
+                if (baseHourForDay > 0 && !eventsDB[dateStr]) {
+                    baseTotalHoursWithoutEvents += baseHourForDay;
+                }
+                cur.setDate(cur.getDate() + 1);
+            }
+        }
+
+        renderEventTable(); 
+
+        // 5. 특정 기간 복원
+        customPeriods.forEach(cp => {
+            addPeriodRow();
+            const lastRow = periodContainer.querySelector('.period-row:last-child');
+            if (lastRow) {
+                lastRow.querySelector('.start-m').value = cp.sm;
+                lastRow.querySelector('.start-d').value = cp.sd;
+                lastRow.querySelector('.end-m').value = cp.em;
+                lastRow.querySelector('.end-d').value = cp.ed;
+            }
+        });
+        calculateCustomPeriods();
+
+        // 6. 단원 데이터 복원
+        unitData = newUnitData;
+        renderUnitTree();
+
+        document.getElementById('result-section-left').style.display = 'block';
+        document.getElementById('result-section-right').style.display = 'block';
+
+        alert("✅ 최종 결과 엑셀 파일로부터 모든 설정(좌측 예외 행사 및 우측 단원 배정표)이 성공적으로 복원되었습니다!");
+    }
+
+    // 엑셀 데이터 분석 및 시작일/종료일 탐지
     function parseExcelData(jsonData) {
         eventsDB = {};
         periodStartDate = null;
@@ -230,18 +921,18 @@
         });
 
         if (!periodStartDate || !periodEndDate) { alert("오류: 시작일(입학/개학) 또는 종료일(방학/종업/졸업) 텍스트를 찾을 수 없습니다."); return; }
-        if (periodStartDate > periodEndDate) { alert("오류: 종료일이 시작일보다 앞서 있습니다. 연도나 파일 데이터를 확인하세요."); return; }
+        if (periodStartDate > periodEndDate) { alert("오류: 종료일이 시작일보다 앞서 있습니다."); return; }
 
-        // [최초 기억 날짜 설정] 분석이 완료되면 학기 시작일을 최신 기억으로 세팅
         lastSelectedDateStr = periodStartDate.getFullYear() + "-" + 
                               String(periodStartDate.getMonth() + 1).padStart(2, '0') + "-" + 
                               String(periodStartDate.getDate()).padStart(2, '0');
 
         calculateFinalHours();
-        document.getElementById('result-section').style.display = 'block';
+        document.getElementById('result-section-left').style.display = 'block';
+        document.getElementById('result-section-right').style.display = 'block';
     }
 
-    // 총 시수 목록 추출
+    // 총 시수 및 예외 행사 목록 추출
     function calculateFinalHours() {
         const weeklyHours = getWeeklyHours();
         eventListForTable = [];
@@ -280,7 +971,7 @@
         const tbody = document.getElementById('eventTableBody');
         tbody.innerHTML = "";
         if (eventListForTable.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="4" style="color:#757575;">행사 일정으로 제외된 날짜가 없습니다.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);">행사 일정으로 제외된 날짜가 없습니다.</td></tr>`;
         } else {
             eventListForTable.forEach((item, index) => {
                 const tr = document.createElement('tr');
@@ -305,11 +996,13 @@
             eventListForTable[index].appliedHour = val; 
             finalHours += val; 
         });
-        document.getElementById('totalHoursDisplay').innerText = `최종 산출 총 시수: ${finalHours} 시간`;
+        
+        document.getElementById('dashTotalHours').innerText = `${finalHours}시간`;
         calculateCustomPeriods();
+        renderUnitTree(); 
     }
 
-    // 기간 추가 기능 UI 생성
+    /* 특정 기간 계산 관련 함수 */
     function addPeriodRow() {
         const rowId = 'period-' + Date.now();
         const minDateStr = `${activeYear}-01-01`;
@@ -317,50 +1010,35 @@
 
         const rowHTML = `
             <div class="period-row" id="${rowId}">
-                <span class="row-num"></span>
-                <input type="number" class="start-m" placeholder="월" min="1" max="12" oninput="calculateCustomPeriods()"> 월
-                <input type="number" class="start-d" placeholder="일" min="1" max="31" oninput="calculateCustomPeriods()"> 일
+                <input type="number" class="start-m" placeholder="월" min="1" max="12" oninput="calculateCustomPeriods()">월
+                <input type="number" class="start-d" placeholder="일" min="1" max="31" oninput="calculateCustomPeriods()">일
                 <input type="date" title="시작일 달력" min="${minDateStr}" max="${maxDateStr}" onclick="setDefaultDate(this, 'start')" onchange="syncDateToMD(this, 'start')">
                 <span>~</span>
-                <input type="number" class="end-m" placeholder="월" min="1" max="12" oninput="calculateCustomPeriods()"> 월
-                <input type="number" class="end-d" placeholder="일" min="1" max="31" oninput="calculateCustomPeriods()"> 일
+                <input type="number" class="end-m" placeholder="월" min="1" max="12" oninput="calculateCustomPeriods()">월
+                <input type="number" class="end-d" placeholder="일" min="1" max="31" oninput="calculateCustomPeriods()">일
                 <input type="date" title="종료일 달력" min="${minDateStr}" max="${maxDateStr}" onclick="setDefaultDate(this, 'end')" onchange="syncDateToMD(this, 'end')">
                 <span class="period-result">= <strong class="result-val">0</strong>시간</span>
-                <button class="btn-remove" onclick="removePeriodRow('${rowId}')">삭제</button>
+                <button class="btn-remove-sm" onclick="removePeriodRow('${rowId}')">삭제</button>
             </div>
         `;
         periodContainer.insertAdjacentHTML('beforeend', rowHTML);
-        updateRowNumbers(); 
     }
 
-    function updateRowNumbers() {
-        const rows = document.querySelectorAll('.period-row .row-num');
-        rows.forEach((span, index) => { span.innerText = (index + 1) + "."; });
-    }
-
-    // 달력을 열 때 빈칸이면 기억해둔 날짜(lastSelectedDateStr)를 마중 나가는 함수
     function setDefaultDate(datePicker, type) {
         if (!datePicker.value && lastSelectedDateStr) {
             datePicker.value = lastSelectedDateStr;
-            syncDateToMD(datePicker, type); // 세팅된 날짜를 입력칸에 즉시 반영
+            syncDateToMD(datePicker, type);
         }
     }
 
-    // 날짜 선택 시 화면 동기화 및 기억 갱신 함수
     function syncDateToMD(datePicker, type) {
         if(!datePicker.value) return;
-        
-        // ★ 날짜를 선택할 때마다 최신 기억을 업데이트
         lastSelectedDateStr = datePicker.value;
-
         const row = datePicker.closest('.period-row');
         const parts = datePicker.value.split('-'); 
-        
         if(type === 'start') {
             row.querySelector('.start-m').value = parseInt(parts[1], 10);
             row.querySelector('.start-d').value = parseInt(parts[2], 10);
-            
-            // 종료일 달력의 최소 선택 가능일을 방금 선택한 시작일로 제한
             const endPicker = row.querySelectorAll('input[type="date"]')[1];
             endPicker.min = datePicker.value;
         } else {
@@ -372,11 +1050,9 @@
 
     function removePeriodRow(id) {
         document.getElementById(id).remove();
-        updateRowNumbers(); 
         calculateCustomPeriods();
     }
 
-    // 추가된 개별 기간들의 시수 합산 로직
     function calculateCustomPeriods() {
         const rows = document.querySelectorAll('.period-row');
         const weeklyHours = getWeeklyHours();
@@ -422,11 +1098,354 @@
         });
     }
 
-    // 최종 결과 엑셀 다운로드
+    /* -------------------------------------------------------------
+       우측: 평탄화(Flat) 단원 진도 배정 관리 엔진
+    ------------------------------------------------------------- */
+
+    // 1. 단원 개별 추가 (+ 단원 추가 클릭 시 빈칸("")으로 추가)
+    function addUnit() {
+        unitData.push({
+            id: 'unit-' + Date.now(),
+            title: "", // 빈칸으로 추가
+            hours: 0
+        });
+        renderUnitTree();
+    }
+
+    // 2. 단원 일괄 생성 기능
+    function openBulkModal() {
+        document.getElementById('bulkModal').style.display = 'flex';
+    }
+    function closeBulkModal() {
+        document.getElementById('bulkModal').style.display = 'none';
+    }
+    function isExamUnit(item) {
+        if (!item) return false;
+        if (item.isExam) return true;
+        const title = String(item.title || "").trim();
+        return title.includes("1회고사") || title.includes("2회고사");
+    }
+
+    function confirmBulkCreate() {
+        const majorCount = parseInt(document.getElementById('bulkMajorCount').value) || 0;
+        const subCount = parseInt(document.getElementById('bulkSubCount').value) || 0;
+        const includeExam1 = document.getElementById('chkExam1') ? document.getElementById('chkExam1').checked : false;
+        const includeExam2 = document.getElementById('chkExam2') ? document.getElementById('chkExam2').checked : false;
+
+        if (majorCount <= 0) {
+            alert("유효한 대단원 개수를 입력하세요.");
+            return;
+        }
+
+        unitData = []; 
+        const midExamMajor = Math.ceil(majorCount / 2);
+
+        for (let i = 1; i <= majorCount; i++) {
+            if (subCount > 0) {
+                for (let j = 1; j <= subCount; j++) {
+                    unitData.push({
+                        id: 'unit-' + Date.now() + '-' + i + '-' + j,
+                        title: `${i}-(${j})`,
+                        hours: 0,
+                        isExam: false
+                    });
+                }
+            } else {
+                unitData.push({
+                    id: 'unit-' + Date.now() + '-' + i,
+                    title: `${i}`,
+                    hours: 0,
+                    isExam: false
+                });
+            }
+
+            if (includeExam1 && i === midExamMajor) {
+                unitData.push({
+                    id: 'unit-exam-1-' + Date.now(),
+                    title: '1회고사',
+                    hours: 1,
+                    isExam: true
+                });
+            }
+
+            if (includeExam2 && i === majorCount) {
+                unitData.push({
+                    id: 'unit-exam-2-' + Date.now(),
+                    title: '2회고사',
+                    hours: 1,
+                    isExam: true
+                });
+            }
+        }
+
+        closeBulkModal();
+        renderUnitTree();
+    }
+
+    // 3. 시수 자동 균등 배정 기능 (고사 시수 배제 및 보존)
+    function autoDistributeHours() {
+        const totalAvailable = baseTotalHoursWithoutEvents + eventListForTable.reduce((acc, cur) => acc + cur.appliedHour, 0);
+        if (totalAvailable <= 0) {
+            alert("먼저 학사일정 또는 결과 엑셀 파일을 업로드하고 [▶ 적용하기]를 진행하세요.");
+            return;
+        }
+
+        if (unitData.length === 0) {
+            alert("배정할 단원이 없습니다. [⚡ 단원 일괄 생성]이나 [+ 단원 추가]를 이용해 단원을 생성하세요.");
+            return;
+        }
+
+        const examHoursTotal = unitData.filter(item => isExamUnit(item)).reduce((acc, cur) => acc + (parseInt(cur.hours) || 0), 0);
+        const normalUnits = unitData.filter(item => !isExamUnit(item));
+
+        if (normalUnits.length === 0) {
+            alert("배정할 일반 단원이 없습니다.");
+            return;
+        }
+
+        const remainingForNormal = totalAvailable - examHoursTotal;
+        if (remainingForNormal < 0) {
+            alert(`고사 시수 합계(${examHoursTotal}시간)가 총 산출 시수(${totalAvailable}시간)를 초과합니다.`);
+            return;
+        }
+
+        const count = normalUnits.length;
+        const baseHr = Math.floor(remainingForNormal / count);
+        let remainder = remainingForNormal % count;
+
+        unitData.forEach(item => {
+            if (!isExamUnit(item)) {
+                let assigned = baseHr;
+                if (remainder > 0) {
+                    assigned += 1;
+                    remainder--;
+                }
+                item.hours = assigned;
+            }
+        });
+
+        renderUnitTree();
+    }
+
+    // 4. 단원 삭제
+    function deleteUnit(unitId) {
+        unitData = unitData.filter(u => u.id !== unitId);
+        renderUnitTree();
+    }
+
+    // 5. 입력 값 변경 처리
+    function updateUnitTitle(unitId, val) {
+        const unit = unitData.find(u => u.id === unitId);
+        if (unit) unit.title = val;
+    }
+    function updateUnitHours(unitId, val) {
+        const unit = unitData.find(u => u.id === unitId);
+        if (unit) {
+            unit.hours = parseInt(val, 10) || 0;
+            renderUnitTree();
+        }
+    }
+
+    function buildValidClassDays() {
+        if (!periodStartDate || !periodEndDate) return [];
+        const weeklyHours = getWeeklyHours();
+        const eventLookup = {};
+        eventListForTable.forEach(item => { eventLookup[item.date] = item.appliedHour; });
+
+        const classDays = [];
+        let cur = new Date(periodStartDate);
+
+        while (cur <= periodEndDate) {
+            const dow = cur.getDay();
+            const baseHr = weeklyHours[dow];
+            const dStr = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, '0') + "-" + String(cur.getDate()).padStart(2, '0');
+
+            let availableHr = 0;
+            if (eventLookup[dStr] !== undefined) {
+                availableHr = eventLookup[dStr];
+            } else if (baseHr > 0) {
+                availableHr = baseHr;
+            }
+
+            if (availableHr > 0) {
+                classDays.push({
+                    dateStr: dStr,
+                    dateObj: new Date(cur),
+                    hours: availableHr
+                });
+            }
+            cur.setDate(cur.getDate() + 1);
+        }
+        return classDays;
+    }
+
+    // 드래그 앤 드롭 이벤트 처리기
+    function handleDragStart(e, index) {
+        draggedIndex = index;
+        e.currentTarget.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleDragOver(e, index) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const row = e.currentTarget;
+        if (draggedIndex !== index) {
+            row.classList.add('drag-over');
+        }
+    }
+
+    function handleDragLeave(e) {
+        e.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(e, index) {
+        e.preventDefault();
+        e.currentTarget.classList.remove('drag-over');
+        if (draggedIndex === null || draggedIndex === index) return;
+
+        const movedItem = unitData.splice(draggedIndex, 1)[0];
+        unitData.splice(index, 0, movedItem);
+        draggedIndex = null;
+
+        renderUnitTree();
+    }
+
+    function handleDragEnd(e) {
+        e.currentTarget.classList.remove('dragging');
+        document.querySelectorAll('.unit-flat-row').forEach(row => row.classList.remove('drag-over'));
+        draggedIndex = null;
+    }
+
+    // 평탄화(Flat) 단원 리스트 렌더링 (드래그 앤 드롭 및 포커스 보존 지원)
+    function renderUnitTree() {
+        const container = document.getElementById('unitTreeContainer');
+
+        const activeElem = document.activeElement;
+        const activeFocusKey = activeElem ? activeElem.getAttribute('data-focus-key') : null;
+        const activeSelectionStart = activeElem && activeElem.selectionStart !== undefined ? activeElem.selectionStart : null;
+        const activeSelectionEnd = activeElem && activeElem.selectionEnd !== undefined ? activeElem.selectionEnd : null;
+
+        container.innerHTML = "";
+
+        if (unitData.length === 0) {
+            container.innerHTML = `
+                <div style="text-align:center; padding: 40px 20px; color: var(--text-muted); background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: var(--radius-md);">
+                    등록된 단원이 없습니다.<br>상단의 <strong>[⚡ 단원 일괄 생성]</strong> 또는 <strong>[+ 단원 추가]</strong> 버튼을 이용해 단원을 추가하세요.
+                </div>
+            `;
+            document.getElementById('dashAssignedHours').innerText = `0시간`;
+            const totalAvailable = baseTotalHoursWithoutEvents + eventListForTable.reduce((acc, cur) => acc + cur.appliedHour, 0);
+            document.getElementById('dashRemainHours').innerText = `${totalAvailable}시간`;
+            return;
+        }
+
+        const classDays = buildValidClassDays();
+        let classDayIndex = 0; 
+        let currentDayUsedHours = 0; 
+
+        let totalAssignedHours = 0;
+
+        function consumeHours(requiredHours) {
+            if (requiredHours <= 0 || classDays.length === 0 || classDayIndex >= classDays.length) {
+                return null;
+            }
+
+            let startStr = null;
+            let endStr = null;
+            let needed = requiredHours;
+
+            while (needed > 0 && classDayIndex < classDays.length) {
+                const dayObj = classDays[classDayIndex];
+                if (!startStr) {
+                    startStr = `${dayObj.dateObj.getMonth() + 1}/${dayObj.dateObj.getDate()}`;
+                }
+                endStr = `${dayObj.dateObj.getMonth() + 1}/${dayObj.dateObj.getDate()}`;
+
+                const remainInDay = dayObj.hours - currentDayUsedHours;
+                if (needed >= remainInDay) {
+                    needed -= remainInDay;
+                    classDayIndex++;
+                    currentDayUsedHours = 0;
+                } else {
+                    currentDayUsedHours += needed;
+                    needed = 0;
+                }
+            }
+            return { startStr, endStr };
+        }
+
+        unitData.forEach((unit, index) => {
+            const hr = parseInt(unit.hours) || 0;
+            totalAssignedHours += hr;
+            const cumText = `${hr}/${totalAssignedHours}`;
+
+            const timeInfo = consumeHours(hr);
+            let badgeText = '기간 미산출';
+            if (hr > 0 && timeInfo && timeInfo.startStr) {
+                badgeText = `📍 ${timeInfo.startStr} ~ ${timeInfo.endStr} (${hr}시간)`;
+            }
+
+            const isExam = isExamUnit(unit);
+            const row = document.createElement('div');
+            row.className = isExam ? 'unit-flat-row exam-row' : 'unit-flat-row';
+            row.setAttribute('draggable', 'true');
+            row.setAttribute('data-index', index);
+
+            row.ondragstart = (e) => handleDragStart(e, index);
+            row.ondragover = (e) => handleDragOver(e, index);
+            row.ondragleave = (e) => handleDragLeave(e);
+            row.ondrop = (e) => handleDrop(e, index);
+            row.ondragend = (e) => handleDragEnd(e);
+
+            row.innerHTML = `
+                <div class="drag-handle" title="마우스로 끌어서 순서를 변경하세요">⠿</div>
+                <input type="text" class="unit-title-input" data-focus-key="title-${unit.id}" value="${unit.title}" placeholder="단원명을 입력하세요" onchange="updateUnitTitle('${unit.id}', this.value)">
+                <div class="unit-hours-box">
+                    <input type="number" class="unit-hours-input" data-focus-key="hours-${unit.id}" min="0" value="${unit.hours}" oninput="updateUnitHours('${unit.id}', this.value)"> 시간
+                    <span class="unit-cumulative-badge" style="margin-left: 6px; font-size: 13px; color: var(--primary-dark); background: #eef3ff; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: var(--radius-sm); font-weight: 700;" title="시수/누계">${cumText}</span>
+                </div>
+                <div class="unit-timeline-badge-container">
+                    <span class="unit-timeline-badge">${badgeText}</span>
+                </div>
+                <button class="btn-remove-sm" onclick="deleteUnit('${unit.id}')">삭제</button>
+            `;
+            container.appendChild(row);
+        });
+
+        // 잔여 시수 카운터 업데이트
+        const totalAvailable = baseTotalHoursWithoutEvents + eventListForTable.reduce((acc, cur) => acc + cur.appliedHour, 0);
+        const remainHours = totalAvailable - totalAssignedHours;
+
+        document.getElementById('dashAssignedHours').innerText = `${totalAssignedHours}시간`;
+        const remainElem = document.getElementById('dashRemainHours');
+        remainElem.innerText = `${remainHours}시간`;
+
+        if (remainHours < 0) {
+            remainElem.classList.add('warning');
+        } else {
+            remainElem.classList.remove('warning');
+        }
+
+        // Re-render 완료 후 포커스 및 선택 커서 복원
+        if (activeFocusKey) {
+            const restoredInput = container.querySelector(`[data-focus-key="${activeFocusKey}"]`);
+            if (restoredInput) {
+                restoredInput.focus();
+                if (activeSelectionStart !== null && activeSelectionEnd !== null && restoredInput.setSelectionRange) {
+                    try {
+                        restoredInput.setSelectionRange(activeSelectionStart, activeSelectionEnd);
+                    } catch(e) {}
+                }
+            }
+        }
+    }
+
+    /* 최종 결과 엑셀 내보내기 (기간 텍스트 줄바꿈 양식 적용: 8/12~\r\n8/21) */
     function exportToExcel() {
-        const finalTotalText = document.getElementById('totalHoursDisplay').innerText;
-        const startStr = periodStartDate.toISOString().split('T')[0];
-        const endStr = periodEndDate.toISOString().split('T')[0];
+        const finalTotalText = document.getElementById('dashTotalHours').innerText;
+        const startStr = periodStartDate ? periodStartDate.toISOString().split('T')[0] : '';
+        const endStr = periodEndDate ? periodEndDate.toISOString().split('T')[0] : '';
         const termName = document.querySelector('input[name="termOption"]:checked').value === "0" ? "1학기" : "2학기";
 
         const customPeriodsArray = [];
@@ -439,12 +1458,17 @@
             if (sm && sd && em && ed) { customPeriodsArray.push([`${sm}월 ${sd}일 ~ ${em}월 ${ed}일`, `${hrs} 시간`]); }
         });
 
+        const weekly = getWeeklyHours();
+        const weeklyStr = `월:${weekly[1]}시간, 화:${weekly[2]}시간, 수:${weekly[3]}시간, 목:${weekly[4]}시간, 금:${weekly[5]}시간`;
+
         let summaryData = [
+            ["__SYSTEM_EXPORT__", "v1"],
             ["기준 연도", activeYear + "년"],
             ["선택 학기", termName],
-            ["분석 기준일(시작)", startStr],
-            ["분석 종료일(끝)", endStr],
-            ["전체 결과 요약", finalTotalText],
+            ["분석 시작일", startStr],
+            ["분석 종료일", endStr],
+            ["주간 수업 시수", weeklyStr],
+            ["최종 총 시수", finalTotalText],
             ["", ""]
         ];
 
@@ -455,17 +1479,76 @@
             summaryData.push(["", ""]);
         }
 
-        summaryData.push(["[예외 처리 상세 내역 (행사 일정)]", ""]);
+        summaryData.push(["[단원 진도 배정 & 기간 산출 내역]", "", ""]);
+        summaryData.push(["단원명", "진행 산출 기간", "시수/누계"]);
+
+        const classDays = buildValidClassDays();
+        let classDayIndex = 0;
+        let currentDayUsedHours = 0;
+
+        function consumeHours(requiredHours) {
+            if (requiredHours <= 0 || classDays.length === 0 || classDayIndex >= classDays.length) return null;
+            let startStr = null, endStr = null, needed = requiredHours;
+            while (needed > 0 && classDayIndex < classDays.length) {
+                const dayObj = classDays[classDayIndex];
+                if (!startStr) startStr = `${dayObj.dateObj.getMonth() + 1}/${dayObj.dateObj.getDate()}`;
+                endStr = `${dayObj.dateObj.getMonth() + 1}/${dayObj.dateObj.getDate()}`;
+                const remainInDay = dayObj.hours - currentDayUsedHours;
+                if (needed >= remainInDay) {
+                    needed -= remainInDay;
+                    classDayIndex++;
+                    currentDayUsedHours = 0;
+                } else {
+                    currentDayUsedHours += needed;
+                    needed = 0;
+                }
+            }
+            return { startStr, endStr };
+        }
+
+        let cumExcelHours = 0;
+        unitData.forEach(unit => {
+            const hr = parseInt(unit.hours) || 0;
+            cumExcelHours += hr;
+            const cumStr = `${hr}/${cumExcelHours}`;
+            const timeInfo = consumeHours(hr);
+            // 엑셀 셀 줄바꿈 (한글 붙여넣기 시 이중 엔터 방지를 위해 단일 \n 적용)
+            const periodText = (hr > 0 && timeInfo) ? `${timeInfo.startStr}~\n${timeInfo.endStr}` : '미산출';
+            summaryData.push([unit.title, periodText, cumStr]);
+        });
+
+        summaryData.push(["", "", ""]);
+        summaryData.push(["[예외 처리 상세 내역 (행사 일정)]", "", "", ""]);
         summaryData.push(["날짜", "요일", "행사명", "적용 시수"]);
         eventListForTable.forEach(item => {
-            summaryData.push([item.date, item.day, item.eventName, item.appliedHour]);
+            summaryData.push([item.date, item.day, item.eventName, `${item.appliedHour}시간`]);
         });
 
         const wb = XLSX.utils.book_new();
         const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
-        wsSummary['!cols'] = [{wch: 25}, {wch: 15}, {wch: 40}, {wch: 15}];
-        XLSX.utils.book_append_sheet(wb, wsSummary, "시수 산출 결과");
-        XLSX.writeFile(wb, `평가계획_${termName}_최종시수결과.xlsx`);
+        
+        // 엑셀 셀들에 폰트(한컴산뜻돋움, 크기 9) 및 진행 산출 기간 줄바꿈(wrapText) 속성 적용
+        const range = XLSX.utils.decode_range(wsSummary['!ref']);
+        const fontStyle = { name: "한컴산뜻돋움", sz: 9 };
+
+        for (let R = range.s.r; R <= range.e.r; ++R) {
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                const cellAddress = XLSX.utils.encode_cell({r: R, c: C});
+                if (wsSummary[cellAddress]) {
+                    if (!wsSummary[cellAddress].s) wsSummary[cellAddress].s = {};
+                    wsSummary[cellAddress].s.font = fontStyle;
+                    
+                    // B열 (진행 산출 기간 - index 1) 줄바꿈 및 정렬 속성 적용
+                    if (C === 1) {
+                        wsSummary[cellAddress].s.alignment = { wrapText: true, vertical: "center" };
+                    }
+                }
+            }
+        }
+
+        wsSummary['!cols'] = [{wch: 30}, {wch: 22}, {wch: 15}];
+        XLSX.utils.book_append_sheet(wb, wsSummary, "시수 및 진도 배정 결과");
+        XLSX.writeFile(wb, `평가계획_${termName}_진도배정_최종결과.xlsx`);
     }
 </script>
 
