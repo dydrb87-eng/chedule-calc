@@ -107,16 +107,15 @@
         }
 
         .section-title .badge-num {
-            background: var(--primary-color);
-            color: white;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            margin-right: 8px;
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 18px;
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+            margin-right: 6px;
+            line-height: 1.1;
         }
 
         .btn-group-header {
@@ -475,7 +474,7 @@
     <div class="left-panel">
         <div class="card">
             <div class="section-title">
-                <span><span class="badge-num">1</span>기준 연도 및 학기 설정</span>
+                <span><span class="badge-num">1.</span>기준 연도 및 학기 설정</span>
             </div>
             <div class="term-selector">
                 <div style="margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px;">
@@ -491,7 +490,7 @@
             </div>
 
             <div class="section-title">
-                <span><span class="badge-num">2</span>주간 수업 시수 설정</span>
+                <span><span class="badge-num">2.</span>주간 수업 시수 설정</span>
             </div>
             <div class="hours-grid">
                 <div class="day-box">월요일<br><input type="number" id="day-1" value="0" min="0" max="8"></div>
@@ -504,7 +503,7 @@
 
         <div class="card">
             <div class="section-title">
-                <span><span class="badge-num">3</span>학사일정 또는 결과 데이터 입력</span>
+                <span><span class="badge-num">3.</span>학사일정 또는 결과 데이터 입력</span>
             </div>
             <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
                 <p>📂 이곳에 학사일정 또는 결과 엑셀 파일을 드래그하거나 클릭하여 선택하세요</p>
@@ -518,7 +517,7 @@
         <!-- 결과부 (좌측: 예외시수 조정 및 특정기간 확인) -->
         <div class="card" id="result-section-left">
             <div class="section-title">
-                <span><span class="badge-num">4</span>예외 행사 시수 조정 & 특정 기간</span>
+                <span><span class="badge-num">4.</span>예외 행사 시수 조정 & 특정 기간</span>
             </div>
 
             <div class="period-calc-box">
@@ -548,7 +547,7 @@
     <div class="right-panel">
         <div class="card" id="result-section-right">
             <div class="section-title">
-                <span><span class="badge-num">5</span>단원 진도 배정 & 기간 자동 산출</span>
+                <span><span class="badge-num">5.</span>단원 진도 배정 & 기간 자동 산출</span>
                 <div class="btn-group-header">
                     <button class="btn btn-bulk-create" onclick="openBulkModal()">⚡ 단원 일괄 생성</button>
                     <button class="btn btn-auto-assign" onclick="autoDistributeHours()">🎲 시수 자동 균등 배정</button>
